@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bel-Engleezi - The Ultimate Elite Challenge</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <style>
+        body { 
+            margin: 0; font-family: 'Inter', 'Cairo', sans-serif; color: #f8fafc; overflow-x: hidden; min-height: 100vh;
+            /* رجوع خلفية الأنيميشن الفخمة */
+            background: linear-gradient(-45deg, #0f172a, #1e3a8a, #7f1d1d, #b45309);
+            background-size: 400% 400%;
+            animation: gradientBG 20s ease infinite;
+        }
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .glass-card { background: rgba(15, 23, 42, 0.7); backdrop-filter: blur(25px); border: 1px solid rgba(255, 255, 255, 0.15); box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.7); }
+        .option-btn { transition: all 0.3s ease; border: 2px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05); color: #e2e8f0; }
+        .option-btn:hover:not(:disabled) { background: rgba(234, 179, 8, 0.15); border-color: #eab308; transform: translateY(-3px) scale(1.01); box-shadow: 0 10px 20px -5px rgba(234, 179, 8, 0.3); }
+        .correct-ans { background: #064e3b !important; border-color: #10b981 !important; color: #ecfdf5 !important; transform: scale(1.02); }
+        .wrong-ans { background: #450a0a !important; border-color: #ef4444 !important; color: #fef2f2 !important; }
+        #memory-overlay { background: rgba(2, 6, 23, 0.95); z-index: 1000; backdrop-filter: blur(10px); }
+        .victory-pulse { animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.4); } 70% { box-shadow: 0 0 0 20px rgba(234, 179, 8, 0); } 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); } }
+        
+        .mic-btn { background: linear-gradient(135deg, #ef4444, #991b1b); animation: micPulse 1.5s infinite; }
+        @keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } 70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
+    </style>
+</head>
+<body class="flex flex-col" dir="rtl">
+
+    <header class="p-5 border-b border-white/10 bg-slate-900/50 backdrop-blur-xl sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <img src="logo.png" alt="Logo" class="h-12 w-12 rounded-full border-2 border-yellow-500 shadow-lg shadow-yellow-500/20 bg-white" onerror="this.src='https://via.placeholder.com/50'">
+                <h1 class="text-xl sm:text-2xl font-black tracking-tighter text-white">Bel-Engleezi <span class="text-yellow-500">Elite</span></h1>
+            </div>
+            <div id="global-timer" class="font-mono text-2xl font-bold text-yellow-500 bg-slate-900/80 px-4 py-1 rounded-lg border border-yellow-500/30 hidden">30:00</div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex items-center justify-center p-4 relative">
+        
+        <div id="start-screen" class="max-w-2xl w-full glass-card p-10 rounded-[3rem] text-center border-t-4 border-t-yellow-500">
+            <h2 class="text-4xl font-black mb-6 text-white drop-shadow-md">تحدي الـ 30 سؤال المميت 💀</h2>
+            <p class="text-slate-300 mb-8 text-lg font-bold">هذا الاختبار ليس للجميع. يختبر الاستماع، القراءة، الذاكرة، والتحدث. هل أنت مستعد لمواجهة مستواك الحقيقي؟</p>
+            <input type="text" id="user-name" placeholder="اكتب اسمك الثلاثي..." class="w-full bg-slate-900/80 border-2 border-slate-600 p-5 rounded-2xl mb-6 text-center text-xl text-white focus:border-yellow-500 outline-none transition-all">
+            <div class="flex gap-4 mb-8">
+                <button onclick="setGender('male')" id="m-btn" class="flex-1 p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold text-white transition-all hover:bg-slate-700">👨 ذكر</button>
+                <button onclick="setGender('female')" id="f-btn" class="flex-1 p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold text-white transition-all hover:bg-slate-700">👩 أنثى</button>
+            </div>
+            <button onclick="initApp()" class="w-full bg-gradient-to-r from-yellow-400 to-yellow-600 hover:from-yellow-300 hover:to-yellow-500 text-slate-950 font-black py-5 rounded-2xl text-2xl shadow-2xl transition-all transform hover:scale-[1.02]">دخول منطقة الخطر 🔥</button>
+        </div>
+
+        <div id="quiz-area" class="hidden max-w-4xl w-full" dir="ltr">
+            <div class="flex justify-between items-center mb-6 glass-card px-6 py-3 rounded-2xl">
+                <div class="w-full bg-slate-800 h-3 rounded-full overflow-hidden mr-4 shadow-inner">
+                    <div id="progress" class="h-full bg-gradient-to-r from-yellow-400 to-yellow-600 transition-all duration-500" style="width: 0%"></div>
+                </div>
+                <span id="q-idx" class="text-yellow-400 font-black text-xl whitespace-nowrap">01 / 30</span>
+            </div>
+
+            <div class="glass-card p-8 sm:p-12 rounded-[3rem] relative">
+                
+                <div id="audio-panel" class="hidden mb-8 bg-slate-900/80 p-6 rounded-3xl border-2 border-yellow-500/50 text-center shadow-lg">
+                    <button onclick="playQuestionAudio()" id="play-btn" class="bg-gradient-to-r from-yellow-400 to-yellow-500 text-slate-900 px-8 py-4 rounded-full font-black hover:scale-105 transition-all text-lg shadow-xl">🔊 Listen carefully (2 left)</button>
+                </div>
+
+                <div id="reading-panel" class="hidden mb-8 bg-slate-800/90 p-6 rounded-2xl border-l-4 border-l-blue-500 shadow-lg text-slate-200 text-lg leading-relaxed italic"></div>
+
+                <div id="speaking-panel" class="hidden mb-8 text-center bg-slate-900/80 p-8 rounded-3xl border-2 border-red-500/50">
+                    <p class="text-yellow-400 font-bold mb-4">🎤 Read this sentence out loud:</p>
+                    <h3 id="speak-target" class="text-3xl font-black text-white mb-6"></h3>
+                    <button onclick="startSpeaking()" id="mic-btn" class="mic-btn text-white px-8 py-4 rounded-full font-black text-xl flex items-center justify-center gap-3 mx-auto">
+                        🎙️ Start Recording
+                    </button>
+                    <p id="speak-status" class="text-sm text-slate-400 mt-4"></p>
+                </div>
+
+                <div id="fun-label" class="hidden bg-yellow-400 text-slate-900 text-sm font-black px-4 py-1 rounded-full w-max mx-auto mb-6">✨ ICE BREAKER ✨</div>
+
+                <div id="q-text" class="text-2xl sm:text-3xl font-extrabold text-white mb-10 leading-snug drop-shadow-md"></div>
+                
+                <div id="options" class="grid grid-cols-1 gap-4"></div>
+                
+                <div id="explanation" class="hidden mt-8 p-6 bg-slate-900/90 border-2 border-yellow-500/50 rounded-2xl text-yellow-100 font-bold text-right text-lg shadow-xl" dir="rtl"></div>
+                <button id="next-btn" onclick="nextQ()" class="hidden w-full mt-8 bg-white text-slate-900 py-5 rounded-2xl font-black text-xl hover:bg-slate-200 hover:scale-[1.02] transition-all shadow-lg">السؤال التالي ➡️</button>
+            </div>
+        </div>
+
+        <div id="memory-overlay" class="hidden fixed inset-0 flex flex-col items-center justify-center p-10">
+            <div class="text-yellow-500 text-6xl sm:text-7xl font-black mb-10 animate-pulse drop-shadow-[0_0_20px_rgba(234,179,8,0.5)]">👀 ركز جيداً!</div>
+            <div id="mem-grid" class="flex flex-wrap justify-center gap-6 mb-12 bg-white/5 p-8 rounded-[3rem] border border-white/10"></div>
+            <div id="mem-timer" class="text-9xl font-black text-white drop-shadow-2xl">5</div>
+        </div>
+
+        <div id="result-screen" class="hidden max-w-2xl w-full glass-card p-12 rounded-[4rem] text-center border-4 border-yellow-500 victory-pulse bg-slate-900/95">
+            <div class="text-9xl mb-6 drop-shadow-2xl" id="res-icon">🏆</div>
+            <h2 class="text-4xl font-black text-white mb-2">النتيجة النهائية للنخبة</h2>
+            <p id="res-name" class="text-yellow-400 font-bold mb-8 text-2xl"></p>
+            <div class="bg-gradient-to-b from-slate-800 to-slate-900 py-10 rounded-3xl mb-8 border border-yellow-500/30 shadow-inner">
+                <div class="text-8xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 to-yellow-600 mb-2" id="final-score">00</div>
+                <div class="text-slate-400 font-black tracking-[0.5em] text-xl">OUT OF 30</div>
+            </div>
+            <p id="res-eval" class="text-2xl text-white font-bold leading-relaxed mb-10 px-4" dir="rtl"></p>
+            <button onclick="sendWhatsApp()" class="w-full bg-gradient-to-r from-[#25D366] to-[#128C7E] py-5 rounded-2xl text-2xl font-black text-white shadow-[0_10px_30px_rgba(37,211,102,0.4)] hover:scale-[1.03] transition-all">إرسال تقرير الأداء 📱</button>
+        </div>
+    </main>
+
+    <script>
+        (() => {
+            let user = { name: '', gender: '', score: 0, current: 0, vCode: '' };
+            let testBank = [];
+            let audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            let audioLeft = 2;
+            let isLocked = false;
+            let expectedSpeech = "";
+
+            // --- بنوك الأسئلة المنفصلة (لتطبيق شروط التوزيع 100%) ---
+
+            // 1. Fun Questions (2 على الأقل)
+            const FUN_BANK = [
+                { type: 'fun', q: "بصراحة.. إنت بتترجم الكلام في دماغك لعربي الأول قبل ما تتكلم إنجليزي؟ 😂", a: ["أيوا جداً وبتأخر في الرد 🐢", "أحياناً لو الجملة طويلة", "لا خالص بتكلم علطول 😎", "أنا مش بتكلم إنجليزي أصلاً"], c: 0, exp: "كلنا بدأنا كده! في الكورس ده هنكسر العادة دي وهنخليك تفكر بالإنجليزي مباشرة." },
+                { type: 'fun', q: "لو قدامك أجنبي بيسألك عن الطريق.. هتعمل إيه؟", a: ["هشاورله بإيدي وأقوله Go straight 👉", "هعمل نفسي مش سامع وأمشي 🏃‍♂️", "هتكلم بثقة حتى لو بجرامر بايظ 🦅", "هطلع جوجل ترانسليت"], c: 2, exp: "عاش! الثقة هي 90% من اللغة، الجرامر البايظ بيتصلح بس الخوف لو سيطر مش هنتعلم." },
+                { type: 'fun', q: "إيه أكتر حاجة بتخوفك وإنت بتتكلم إنجليزي قدام الناس؟", a: ["خايف يضحكوا على نطقي 🥺", "بنسی الكلمات كلها فجأة 🧠", "بحس إني بطيء جداً", "أنا مابخافش من حد 🔥"], c: 3, exp: "وحش! الـ VIP مبيخافش يغلط، لأنه عارف إن الغلط هو طريق الاحتراف." }
+            ];
+
+            // 2. Listening Audio (5 على الأقل)
+            const AUDIO_BANK = [
+                { type: 'audio', text: "The presentation has been rescheduled to Thursday afternoon due to the CEO's unexpected flight delay.", q: "Why was the presentation moved?", a: ["The projector broke", "The CEO's flight was late", "It's a holiday", "No one prepared for it"], c: 1, exp: "المتحدث قال 'due to the CEO's unexpected flight delay' (بسبب تأخر رحلة المدير)." },
+                { type: 'audio', text: "Please ensure all confidential files are locked in the cabinet before leaving the office.", q: "What should employees do before leaving?", a: ["Turn off the lights", "Lock confidential files", "Call the manager", "Clean their desks"], c: 1, exp: "التعليمات واضحة: lock confidential files." },
+                { type: 'audio', text: "I'd rather you didn't mention this to Sarah just yet; let's wait until it's official.", q: "What does the speaker want?", a: ["To tell Sarah immediately", "To keep it a secret from Sarah for now", "To make it official with Sarah", "To cancel the plan"], c: 1, exp: "I'd rather you didn't تعني أفضل ألا تفعل (تأجيل إخبار سارة)." },
+                { type: 'audio', text: "If I had known the traffic was this bad, I would have taken the subway.", q: "How did the speaker likely travel?", a: ["By subway", "By walking", "By car/bus (in traffic)", "By bicycle"], c: 2, exp: "يتمنى لو أخذ المترو بسبب الزحام، مما يعني أنه في زحام مروري الآن." },
+                { type: 'audio', text: "Despite the heavy rain, the outdoor concert was completely sold out.", q: "What is true about the concert?", a: ["It was canceled", "No one came", "It was fully booked despite rain", "It moved indoors"], c: 2, exp: "Despite the heavy rain... completely sold out (مكتمل العدد رغم المطر)." },
+                { type: 'audio', text: "He has a tendency to exaggerate his achievements during interviews.", q: "What does the man do?", a: ["Lies completely", "Makes his achievements seem bigger", "Forgets his achievements", "Speaks very quietly"], c: 1, exp: "exaggerate تعني يبالغ في حجم إنجازاته." }
+            ];
+
+            // 3. Reading Comprehension (5 على الأقل)
+            const READING_BANK = [
+                { type: 'reading', passage: "The rapid advancement of AI has sparked debates. While some fear job displacement, others argue it will create new, highly skilled roles.", q: "What is the main theme of the passage?", a: ["AI is entirely bad", "AI's impact on employment is debated", "AI will destroy all jobs", "AI is too expensive"], c: 1, exp: "القطعة تناقش الجدل (debates) حول تأثير الذكاء الاصطناعي على الوظائف." },
+                { type: 'reading', passage: "In order to mitigate the effects of climate change, a drastic reduction in carbon emissions is imperative over the next decade.", q: "What does the word 'imperative' mean here?", a: ["Optional", "Crucial / Necessary", "Impossible", "Slow"], c: 1, exp: "imperative في هذا السياق تعني ضروري أو حتمي (Crucial)." },
+                { type: 'reading', passage: "The company's new policy was met with unanimous approval from the board of directors.", q: "How did the board feel about the policy?", a: ["They all agreed", "They all disagreed", "They were divided", "They didn't care"], c: 0, exp: "unanimous approval تعني موافقة بالإجماع." },
+                { type: 'reading', passage: "Although John is an introvert, he delivered the keynote speech with remarkable charisma.", q: "What makes John's performance surprising?", a: ["He hates speaking", "He is usually shy/introverted", "He wasn't prepared", "He was late"], c: 1, exp: "introvert تعني شخص انطوائي، لذلك إلقاؤه بخطاب جذاب كان مفاجئاً." },
+                { type: 'reading', passage: "Prolonged exposure to blue light from screens can severely disrupt circadian rhythms.", q: "What does blue light affect?", a: ["Eye color", "Sleep cycles (circadian rhythms)", "Screen brightness", "Room temperature"], c: 1, exp: "circadian rhythms هي الساعة البيولوجية أو دورات النوم." },
+                { type: 'reading', passage: "The project was shelved indefinitely due to budget constraints.", q: "What happened to the project?", a: ["It was finished early", "It was put on hold with no set return date", "It was funded", "It was sold"], c: 1, exp: "shelved indefinitely تعني تم تجميده أو تأجيله لأجل غير مسمى." }
+            ];
+
+            // 4. Memory (5 على الأقل)
+            const MEMORY_BANK = [
+                { type: 'memory', items: [{e:'🦅',w:'Eagle'},{e:'🔥',w:'Passion'},{e:'💎',w:'Value'},{e:'🚀',w:'Boost'}], q: "What word was under the 🔥 emoji?", a: ["Eagle", "Boost", "Value", "Passion"], c: 3, exp: "كلمة Passion (شغف) كانت مرتبطة بالنار." },
+                { type: 'memory', items: [{e:'🧠',w:'Mind'},{e:'🗣️',w:'Speak'},{e:'👂',w:'Listen'},{e:'✍️',w:'Write'}], q: "Which of these was NOT in the memory grid?", a: ["Mind", "Read", "Listen", "Speak"], c: 1, exp: "كلمة Read لم تكن موجودة في الشبكة المكونة من (تحدث، استمع، اكتب، عقل)." },
+                { type: 'memory', items: [{e:'1️⃣',w:'First'},{e:'2️⃣',w:'Second'},{e:'3️⃣',w:'Third'},{e:'4️⃣',w:'Last'}], q: "What was the word for number 4️⃣?", a: ["Fourth", "Last", "End", "Four"], c: 1, exp: "الكلمة كانت Last للرقم 4، خدعة بسيطة للتركيز!" },
+                { type: 'memory', items: [{e:'🔵',w:'Blue'},{e:'🔴',w:'Red'},{e:'🟡',w:'Yellow'},{e:'🟢',w:'Green'}], q: "Which color was SECOND?", a: ["Yellow", "Red", "Green", "Blue"], c: 1, exp: "الترتيب كان: أزرق، أحمر، أصفر، أخضر." },
+                { type: 'memory', items: [{e:'🚗',w:'Car'},{e:'✈️',w:'Plane'},{e:'🚢',w:'Ship'},{e:'🚂',w:'Train'}], q: "What came right after Plane ✈️?", a: ["Train", "Car", "Ship", "Bus"], c: 2, exp: "Ship جاءت مباشرة بعد Plane." },
+                { type: 'memory', items: [{e:'🍎',w:'Apple'},{e:'🍌',w:'Banana'},{e:'🍒',w:'Cherry'},{e:'🍇',w:'Grape'}], q: "Which fruit was FIRST?", a: ["Cherry", "Banana", "Grape", "Apple"], c: 3, exp: "Apple كانت الأولى." }
+            ];
+
+            // 5. Speaking (3 على الأقل)
+            const SPEAKING_BANK = [
+                { type: 'speaking', target: "I am ready to break my fear.", q: "Did you pronounce it confidently?", a: ["Yes, the mic heard me clearly! 🎙️", "No, I mumbled."], c: 0, exp: "الثقة في الصوت بتخلي حتى النطق الغلط يبان صح! استمر." },
+                { type: 'speaking', target: "English is just a tool, not a measure of intelligence.", q: "How did it go?", a: ["I nailed it! 🦅", "I hesitated."], c: 0, exp: "بالظبط! الإنجليزي مجرد أداة للتواصل، مش مقياس لذكائك كإنسان." },
+                { type: 'speaking', target: "Through mistakes, we learn and grow.", q: "Did you say it out loud?", a: ["Absolutely! 🔥", "I read it silently."], c: 0, exp: "الصوت العالي بيكسر حاجز الرهبة بينك وبين نفسك الأول." },
+                { type: 'speaking', target: "Success is the sum of small efforts.", q: "Assessment check:", a: ["Spoke it like a VIP 👑", "Needs practice."], c: 0, exp: "كل جملة بتقولها بصوت عالي بتقربك خطوة للطلاقة." }
+            ];
+
+            // 6. Grammar & Vocabulary (الباقي - محتاجين 10)
+            const GRAMMAR_BANK = [
+                { q: "Scarcely ____ the room when the phone started ringing.", a: ["had he entered", "he had entered", "did he entered", "he entered"], c: 0, exp: "قاعدة Inversion (القلب) بعد Scarcely تأخذ had + subject + PP." },
+                { q: "It is essential that she ____ the meeting tomorrow.", a: ["attends", "attend", "attended", "will attend"], c: 1, exp: "Subjunctive Mood: نستخدم المصدر (بدون s) بعد it is essential that." },
+                { q: "I wish I ____ that expensive car last year.", a: ["didn't buy", "hadn't bought", "wouldn't buy", "haven't bought"], c: 1, exp: "للتعبير عن ندم في الماضي مع I wish نستخدم الماضي التام (hadn't bought)." },
+                { q: "By this time next year, I ____ my VIP English course.", a: ["will finish", "will have finished", "finish", "am finishing"], c: 1, exp: "By + وقت في المستقبل تتطلب مستقبل تام (will have + PP)." },
+                { q: "He is totally ____ to the criticism; it doesn't bother him at all.", a: ["indifferent", "interested", "involved", "ignorant"], c: 0, exp: "indifferent تعني غير مبالٍ أو لا يهتم." },
+                { q: "To 'bite the bullet' means to:", a: ["Eat something hard", "Avoid a problem", "Face a difficult situation bravely", "Shoot a gun"], c: 2, exp: "مصطلح يعني أن تواجه موقفاً صعباً بشجاعة وتقبله." },
+                { q: "Not only ____ late, but he also forgot his laptop.", a: ["he arrived", "arrived he", "did he arrive", "he did arrive"], c: 2, exp: "عندما نبدأ الجملة بـ Not only نقوم بعمل تقديم (Inversion) مثل السؤال." },
+                { q: "The word 'Ubiquitous' means:", a: ["Very rare", "Found everywhere", "Expensive", "Dangerous"], c: 1, exp: "Ubiquitous تعني موجود في كل مكان (شائع جداً)." },
+                { q: "Had I known you were coming, I ____ a cake.", a: ["would bake", "baked", "would have baked", "will bake"], c: 2, exp: "حالة If الثالثة المحذوفة (Had بدلاً من If I had) تأخذ would have + PP." },
+                { q: "I'm used to ____ up early.", a: ["wake", "waking", "woke", "waken"], c: 1, exp: "be used to (معتاد على حالياً) يتبعها فعل + ing." },
+                { q: "Let's put ____ the meeting until next week.", a: ["off", "on", "up", "away"], c: 0, exp: "put off تعني يؤجل (postpone)." },
+                { q: "He succeeded by ____ of hard work.", a: ["means", "dint", "way", "virtue"], c: 1, exp: "by dint of تعني 'بفضل' أو 'بواسطة قوة'." },
+                { q: "She has a flair ____ languages.", a: ["of", "for", "in", "to"], c: 1, exp: "flair for تعني موهبة فطرية في." },
+                { q: "The judge was completely ____ in his decision.", a: ["disinterested", "uninterested", "interest", "interesting"], c: 0, exp: "disinterested تعني محايد/غير متحيز (وليست غير مهتم)." },
+                { q: "I object ____ treated like a child.", a: ["to be", "to being", "being", "be"], c: 1, exp: "object to يتبعها فعل + ing." }
+            ];
+
+            // تعبئة البنوك لتصل نظرياً لـ 150 سؤال (تكرار للنماذج لضمان العدد الضخم لو أردت لاحقاً إضافة أسئلة حقيقية)
+            function expandBank(bank, targetCount) {
+                while(bank.length < targetCount) {
+                    let randomItem = bank[Math.floor(Math.random() * bank.length)];
+                    bank.push({...randomItem, q: randomItem.q + " (V" + bank.length + ")"});
+                }
+            }
+            expandBank(GRAMMAR_BANK, 100);
+            expandBank(AUDIO_BANK, 20);
+            expandBank(READING_BANK, 20);
+            expandBank(MEMORY_BANK, 20);
+
+            // --- دوال اللعبة الأساسية ---
+
+            window.setGender = (g) => {
+                user.gender = g;
+                document.getElementById('m-btn').className = g === 'male' ? 'flex-1 p-4 rounded-2xl bg-yellow-500 border-2 border-yellow-400 text-slate-950 font-black shadow-lg transform scale-105' : 'flex-1 p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold text-white transition-all';
+                document.getElementById('f-btn').className = g === 'female' ? 'flex-1 p-4 rounded-2xl bg-yellow-500 border-2 border-yellow-400 text-slate-950 font-black shadow-lg transform scale-105' : 'flex-1 p-4 rounded-2xl bg-slate-800/80 border-2 border-slate-600 font-bold text-white transition-all';
+            };
+
+            function shuffle(arr) { return arr.sort(() => Math.random() - 0.5); }
+
+            window.initApp = () => {
+                user.name = document.getElementById('user-name').value.trim();
+                if(!user.name || !user.gender) return alert("⚠️ لا يمكن العبور بدون تسجيل الاسم والجنس يا بطل!");
+                
+                // سحب العدد المطلوب بالضبط من كل بنك لتكوين 30 سؤال
+                let selFun = shuffle([...FUN_BANK]).slice(0, 2);
+                let selAudio = shuffle([...AUDIO_BANK]).slice(0, 5);
+                let selRead = shuffle([...READING_BANK]).slice(0, 5);
+                let selMem = shuffle([...MEMORY_BANK]).slice(0, 5);
+                let selGram = shuffle([...GRAMMAR_BANK]).slice(0, 10);
+                let selSpeak = shuffle([...SPEAKING_BANK]).slice(0, 3);
+
+                // خلط المنتصف ووضع سؤال Fun في البداية والنهاية
+                let middleQs = shuffle([...selAudio, ...selRead, ...selMem, ...selGram, ...selSpeak]);
+                testBank = [selFun[0], ...middleQs, selFun[1]];
+                
+                document.getElementById('start-screen').classList.add('hidden');
+                document.getElementById('quiz-area').classList.remove('hidden');
+                document.getElementById('global-timer').classList.remove('hidden');
+                startGlobalTimer();
+                renderQuestion();
+                
+                // تفعيل الصوت للمتصفح
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+            };
+
+            function renderQuestion() {
+                isLocked = false;
+                const q = testBank[user.current];
+                document.getElementById('q-idx').innerText = `${(user.current+1).toString().padStart(2,'0')} / 30`;
+                document.getElementById('progress').style.width = `${(user.current/30)*100}%`;
+                
+                // Hide all special panels initially
+                ['explanation', 'next-btn', 'audio-panel', 'reading-panel', 'speaking-panel', 'fun-label', 'options'].forEach(id => {
+                    document.getElementById(id).classList.add('hidden');
+                });
+                document.getElementById('q-text').classList.remove('hidden');
+
+                if(q.type === 'memory') { handleMemory(q); } 
+                else if (q.type === 'speaking') { handleSpeaking(q); }
+                else { displayQ(q); }
+            }
+
+            function displayQ(q) {
+                document.getElementById('options').classList.remove('hidden');
+                document.getElementById('q-text').innerText = q.q;
+                
+                if(q.type === 'fun') document.getElementById('fun-label').classList.remove('hidden');
+                
+                if(q.type === 'audio') {
+                    audioLeft = 2;
+                    document.getElementById('audio-panel').classList.remove('hidden');
+                    document.getElementById('play-btn').innerText = `🔊 Listen carefully (2 left)`;
+                    document.getElementById('play-btn').classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+                
+                if(q.type === 'reading') {
+                    document.getElementById('reading-panel').innerText = `📖 "${q.passage}"`;
+                    document.getElementById('reading-panel').classList.remove('hidden');
+                }
+                
+                const opts = shuffle([...q.a]);
+                const container = document.getElementById('options');
+                container.innerHTML = '';
+                opts.forEach(opt => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn w-full text-left p-5 rounded-2xl font-bold text-lg';
+                    btn.innerText = opt;
+                    btn.onclick = () => checkAns(btn, opt, q.a[q.c], q.exp);
+                    container.appendChild(btn);
+                });
+            }
+
+            // --- Speaking Feature (Mic) ---
+            function handleSpeaking(q) {
+                document.getElementById('speaking-panel').classList.remove('hidden');
+                document.getElementById('options').classList.remove('hidden');
+                document.getElementById('q-text').innerText = q.q;
+                document.getElementById('speak-target').innerText = `"${q.target}"`;
+                expectedSpeech = q.target;
+                
+                const container = document.getElementById('options');
+                container.innerHTML = '';
+                // Fallback options in case they don't use/have mic
+                q.a.forEach((opt, idx) => {
+                    const btn = document.createElement('button');
+                    btn.className = 'option-btn w-full text-left p-5 rounded-2xl font-bold text-lg hidden auto-reveal-opts';
+                    btn.innerText = opt;
+                    btn.onclick = () => checkAns(btn, opt, q.a[q.c], q.exp);
+                    container.appendChild(btn);
+                });
+            }
+
+            window.startSpeaking = () => {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                const status = document.getElementById('speak-status');
+                const micBtn = document.getElementById('mic-btn');
+                
+                // إظهار أزرار الاختيار كبديل في كل الأحوال لتسهيل التدفق
+                document.querySelectorAll('.auto-reveal-opts').forEach(b => b.classList.remove('hidden'));
+
+                if (!SpeechRecognition) {
+                    status.innerText = "متصفحك لا يدعم المايك، اقرأ الجملة بصوت عالي ثم اختر الإجابة بالأسفل.";
+                    return;
+                }
+
+                let recognition = new SpeechRecognition();
+                recognition.lang = 'en-US';
+                
+                recognition.onstart = () => {
+                    micBtn.innerText = "Listening... 🔴";
+                    status.innerText = "تحدث الآن...";
+                };
+                
+                recognition.onresult = (event) => {
+                    let transcript = event.results[0][0].transcript;
+                    status.innerHTML = `You said: <strong class="text-white">${transcript}</strong><br>اختر الإجابة المناسبة بالأسفل للاستمرار.`;
+                    micBtn.innerText = "🎙️ Record Again";
+                };
+
+                recognition.onerror = () => {
+                    status.innerText = "حدث خطأ في المايك. اقرأ الجملة بصوت عالي واختر من الأسفل.";
+                    micBtn.innerText = "🎙️ Try Again";
+                };
+
+                recognition.start();
+            };
+
+            function checkAns(btn, chosen, correct, exp) {
+                if(isLocked) return;
+                isLocked = true;
+                const allBtns = document.querySelectorAll('.option-btn');
+                allBtns.forEach(b => b.disabled = true);
+
+                if(chosen === correct) {
+                    user.score++;
+                    btn.classList.add('correct-ans');
+                    playTone(600, 0.1, 'sine'); setTimeout(() => playTone(800, 0.15, 'sine'), 100);
+                } else {
+                    btn.classList.add('wrong-ans');
+                    allBtns.forEach(b => { if(b.innerText === correct) b.classList.add('correct-ans'); });
+                    playTone(300, 0.2, 'sawtooth');
+                }
+
+                document.getElementById('explanation').innerText = "💡 " + exp;
+                document.getElementById('explanation').classList.remove('hidden');
+                document.getElementById('next-btn').classList.remove('hidden');
+            }
+
+            window.nextQ = () => {
+                user.current++;
+                if(user.current < 30) renderQuestion(); else finishTest();
+            };
+
+            window.playQuestionAudio = () => {
+                if(audioLeft > 0) {
+                    let ut = new SpeechSynthesisUtterance(testBank[user.current].text);
+                    ut.lang = 'en-US'; ut.rate = 0.85;
+                    window.speechSynthesis.speak(ut);
+                    audioLeft--;
+                    document.getElementById('play-btn').innerText = `🔊 Listen carefully (${audioLeft} left)`;
+                    if(audioLeft === 0) document.getElementById('play-btn').classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            };
+
+            function handleMemory(q) {
+                document.getElementById('quiz-area').classList.add('hidden');
+                const ov = document.getElementById('memory-overlay');
+                ov.classList.remove('hidden');
+                const grid = document.getElementById('mem-grid');
+                grid.innerHTML = q.items.map(i => `<div class='bg-slate-800/80 p-6 rounded-3xl border-2 border-slate-600 text-center shadow-lg'><span class='text-6xl sm:text-7xl'>${i.e}</span><br><b class='text-yellow-400 mt-4 block text-2xl'>${i.w}</b></div>`).join('');
+                
+                let time = 5; document.getElementById('mem-timer').innerText = time;
+                let itv = setInterval(() => {
+                    time--; document.getElementById('mem-timer').innerText = time;
+                    playTone(1000, 0.05, 'square');
+                    if(time <= 0) {
+                        clearInterval(itv);
+                        ov.classList.add('hidden');
+                        document.getElementById('quiz-area').classList.remove('hidden');
+                        document.getElementById('q-text').classList.remove('hidden');
+                        displayQ(q);
+                    }
+                }, 1000);
+            }
+
+            function playTone(freq, dur, type) {
+                if(!audioCtx) return;
+                let osc = audioCtx.createOscillator(); let gain = audioCtx.createGain();
+                osc.type = type; osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.start(); osc.stop(audioCtx.currentTime + dur);
+            }
+
+            function finishTest() {
+                document.getElementById('quiz-area').classList.add('hidden');
+                document.getElementById('global-timer').classList.add('hidden');
+                document.getElementById('result-screen').classList.remove('hidden');
+                
+                const finalScore = user.score;
+                document.getElementById('final-score').innerText = finalScore.toString().padStart(2, '0');
+                document.getElementById('res-name').innerText = `Candidate: ${user.name}`;
+                
+                // Anti-Cheat V-ID Formula: (score * 3) + 14
+                let secretNum = (finalScore * 3) + 14;
+                user.vCode = `${Math.random().toString(36).substring(2, 5).toUpperCase()}-${secretNum}`;
+                
+                let evalMsg = "";
+                if(finalScore >= 25) evalMsg = "أنت لا تحتاج إلى دورة، أنت تحتاج إلى كرسي بجانب المحاضر! أداء أسطوري.";
+                else if(finalScore >= 18) evalMsg = "مستوى النخبة الحقيقي. لقد وصلت لمرحلة الـ VIP بجدارة.";
+                else evalMsg = "بداية الطريق لتصحيح المفاهيم. مكانك محجوز في Bel-Engleezi لنصنع منك بطلاً لا يخاف التحدث.";
+                
+                document.getElementById('res-eval').innerText = evalMsg;
+                
+                // تشغيل موسيقى انتصار بسيطة برمجية
+                [523.25, 659.25, 783.99, 1046.50].forEach((freq, i) => setTimeout(() => playTone(freq, 1.5, 'triangle'), i * 150));
+                
+                playArabicSpeech(finalScore);
+            }
+
+            // الصوت الأنثوي العربي
+            function playArabicSpeech(score) {
+                let msg = new SpeechSynthesisUtterance();
+                let voices = window.speechSynthesis.getVoices();
+                // البحث عن صوت عربي أنثوي (يختلف حسب الجهاز، لكننا نطلب عربي)
+                let arVoice = voices.find(v => v.lang.includes('ar') && (v.name.includes('Female') || v.name.includes('Zira') || v.name.includes('Laila') || v.name.includes('Tarik')));
+                if(arVoice) msg.voice = arVoice;
+                
+                msg.lang = 'ar-EG'; // أو ar-SA
+                msg.rate = 1.0; 
+                msg.pitch = 1.2;
+                
+                if(score >= 18) {
+                    msg.text = `ألف مبروك يا ${user.name}، أداءك كان استثنائي، أهلاً بيك في النخبة مع بالإنجليزي.`;
+                } else {
+                    msg.text = `عاش يا ${user.name}، محاولة ممتازة جداً، إحنا هنا عشان نكسر خوفك مع بالإنجليزي.`;
+                }
+                
+                // تأخير بسيط عشان الموسيقى تشتغل الأول
+                setTimeout(() => window.speechSynthesis.speak(msg), 1000);
+            }
+
+            // تحميل الأصوات مسبقاً لحل مشكلة تأخر الـ TTS في بعض المتصفحات
+            window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+
+            window.sendWhatsApp = () => {
+                const text = `🦅 Bel-Engleezi ELITE Report 🦅\n\n👤 Name: ${user.name}\n🔥 Score: ${user.score}/30\n🔒 V-ID: #${user.vCode}\n\nStatus: Ready to break the fear!`;
+                window.open(`https://wa.me/201144576661?text=${encodeURIComponent(text)}`);
+            };
+
+            function startGlobalTimer() {
+                let time = 1800; // 30 minutes
+                setInterval(() => {
+                    time--;
+                    let m = Math.floor(time / 60);
+                    let s = time % 60;
+                    document.getElementById('global-timer').innerText = `${m}:${s.toString().padStart(2,'0')}`;
+                    if(time <= 0 && document.getElementById('result-screen').classList.contains('hidden')) finishTest();
+                }, 1000);
+            }
+        })();
+    </script>
+</body>
+</html>
